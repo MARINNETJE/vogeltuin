@@ -891,7 +891,7 @@ function trySpawn(now){
  else if(sp.z==='g'){const n=hosts.length&&R()<.7?any(hosts):null;y=(450+R()*60)*U;if(n)x=n.g.cx+(R()*2-1)*70*U;else{const ok=[...Array(st.secs).keys()].filter(i=>i!==1),i=any(ok);x=OFF[i]+(60+R()*(SECS[i].w-120))*U}
   x=Math.min(Math.max(x,OFF[0]+(terrEdge(y/U)+22)*U),UL-30*U)}
  else{let per=hosts.filter(h=>h.g.can);if(!per.length&&sp.at.includes('tuin')&&R()<.6)per=st.items.filter(i=>i.g&&i.g.can);
-  if(per.length){const h=any(per),c2=h.g.can,ky=R()*2-1;x=c2.x+(R()*2-1)*c2.rx;y=c2.y+ky*c2.ry;o={perch:ITP[h.ty]||'boom',host:h.ty,hgt:(1-ky)/2}}else{x=OFF[0]+(135+R()*(SECS[0].w-165))*U;y=ART.fence*U;o={perch:'hek'}}}
+  if(per.length){const h=any(per),c2=h.g.can,ky=R()*1.3-.3;x=c2.x+(R()*2-1)*c2.rx*.62;y=c2.y+ky*c2.ry;o={perch:ITP[h.ty]||'boom',host:h.ty,hgt:(1-ky)/2}}else{x=OFF[0]+(135+R()*(SECS[0].w-165))*U;y=ART.fence*U;o={perch:'hek'}}}
  addBird(sp,x,y,dir,fly,dx,o||{perch:{s:'lucht',w:'water',b:'waterkant',g:'gras'}[sp.z]||'hek'});
 }
 /* A bird arrives hidden: first you only notice a cue (rustling leaves, moving grass, ripples, a call).
@@ -1126,9 +1126,9 @@ function addOcc(b){
  const L=pv?pv.leaf:PAL[se].lf,L2=pv?pv['leaf-dk']:PAL[se].lf2,G=sv.grass,G2=sv['grass-dk'],G3=sv['grass-lt'];
  const bsv=b.bs.querySelector('svg'),w=(+bsv.getAttribute('width')||40)*1.5,R=rng(b.t0|0);
  const leaf=(x,y,r,a,c)=>`<path d="M0 0 Q${F(r*.55)} ${F(-r*.5)} 0 ${F(-r*1.5)} Q${F(-r*.55)} ${F(-r*.5)} 0 0Z" transform="translate(${F(x)} ${F(y)}) rotate(${F(a)})" fill="${c}"/>`;
- let g='';const bare=pv&&ART.plants[b.host].show[m].leaves<.3,bk=pv&&pv['bark-dk']||'#5a4232';
+ let g='';const lv=pv?ART.plants[b.host].show[m].leaves:1,bare=lv<.05,nl=Math.round(11*Math.max(.4,lv)),bk=pv&&pv['bark-dk']||'#5a4232';
  if(P.occ==='leaves'&&bare){const half=(dir,cls)=>{let o='';for(let i=0;i<4;i++){const x=50+dir*(6+R()*30),y=86,tx=x+dir*(8+R()*18),ty=24+R()*30;o+=`<path d="M${F(x)} ${y} Q${F((x+tx)/2+dir*6)} ${F((y+ty)/2)} ${F(tx)} ${F(ty)} M${F((x+tx)/2)} ${F((y+ty)/2)} l${F(dir*9)} -10" stroke="${bk}" stroke-width="2.2" stroke-linecap="round" fill="none"/>`}return`<g class="${cls}">${o}</g>`};g=half(-1,'oa')+half(1,'ob')}
- else if(P.occ==='leaves'){const half=(dir,cls)=>{let o='';for(let i=0;i<11;i++){const x=50+dir*(4+R()*40),y=32+R()*48;o+=leaf(x,y,10+R()*7,dir*(20+R()*60)+(R()-.5)*30,i%3?L:L2)}return`<g class="${cls}">${o}</g>`};g=half(-1,'oa')+half(1,'ob')}
+ else if(P.occ==='leaves'){const half=(dir,cls)=>{let o='';for(let i=0;i<nl;i++){const x=50+dir*(4+R()*40),y=32+R()*48;o+=leaf(x,y,10+R()*7,dir*(20+R()*60)+(R()-.5)*30,i%3?L:L2)}return`<g class="${cls}">${o}</g>`};g=half(-1,'oa')+half(1,'ob')}
  else if(P.occ==='grass'){const half=(dir,cls)=>{let o='';for(let i=0;i<7;i++){const x=50+dir*(3+R()*36),h=34+R()*26,c=[G,G2,G3][i%3];o+=`<path d="M${F(x-3)} 86 Q${F(x-2)} ${F(86-h*.6)} ${F(x+dir*6)} ${F(86-h)} Q${F(x+2)} ${F(86-h*.5)} ${F(x+3)} 86Z" fill="${c}"/>`}return`<g class="${cls}">${o}</g>`};g=half(-1,'oa')+half(1,'ob')}
  else if(P.occ==='reeds'){const half=(dir,cls)=>{let o='';for(let i=0;i<4;i++){const x=50+dir*(4+i*9+R()*4);o+=`<rect x="${F(x-1.6)}" y="4" width="3.2" height="82" rx="1.6" fill="${i%2?'#9aa84f':'#b4bf66'}"/>`+leaf(x,30+R()*30,14,dir*35,'#8a9a45')}return`<g class="${cls}">${o}</g>`};g=half(-1,'oa')+half(1,'ob')}
  else if(P.occ==='ripples'){let o='';for(let i=0;i<4;i++){const x=20+R()*60,y=56+R()*22,r=10+R()*14,r2=r-2.5;
