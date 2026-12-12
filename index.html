@@ -51,6 +51,8 @@ button.rb:active,.tb:active>span:first-child,.buy:active,.x:active,.pb:active{tr
 
 <style>
 .world{position:fixed;inset:0 0 calc(-1*var(--gap,0px)) 0;overflow:hidden}
+/* de wereld is zo hoog als het hele scherm (ook onder de werkbalk van Safari), zodat het landschap doorloopt en er geen balk ontstaat */
+@supports (height:100lvh){.world{bottom:auto;height:calc(max(100%,100lvh) + var(--gap,0px))}}
 .scroller{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior:none} /* geen terugveren voorbij de randen: daar is geen achtergrond */
 #land{overflow-x:clip}
 #skyL{position:absolute;top:0;left:0;height:100%}
