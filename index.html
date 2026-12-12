@@ -14,7 +14,7 @@
    thick round buttons with a toy edge underneath, white cards floating over the garden, Baloo 2 for everything you read. */
 :root{color-scheme:light;--ink:#2c3a33;--mute:#5e6d64;--line:#e7efe9;--card:#fff;--panel:#eef5ec;--acc:#f2783a;--accD:#c95a24;--acc2:#2f6b3a;--edge:0 4px 0 rgba(44,58,51,.16);--H:'Baloo 2',Nunito,sans-serif}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%}html{transition:background 2.2s ease}
 body{margin:0;background:#b9d9e6;color:var(--ink);font:600 16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden;transition:background 2.2s ease;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* slepen mag nooit tekst of plaatjes selecteren (blauw op de telefoon) */
 *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}
@@ -1222,9 +1222,12 @@ function flock(){if(!document.hidden&&sc.clientWidth){const f=document.createEle
   $('#skyL').after(f);setTimeout(()=>f.remove(),26000)}
  setTimeout(flock,25000+Math.random()*35000)}
 setTimeout(flock,6000);
+// onder de pagina (achter de werkbalk van Safari of onder de rand van het scherm) loopt de grond door in plaats van blauwe lucht
+function groundBg(se){const SV=st.loc==='tuin'?ART.sv[se]:ART[st.loc].sv[se];document.documentElement.style.background=(st.loc==='duinen'||st.loc==='strand')&&SV['zand-lt']?SV['zand-lt']:SV.grass||SV.sky1}
 function render(){
  const m=mon(),se=SEA(m),sky=ART.sv[se].sky1;weather(se);
  land.style.background=sky;document.body.style.background=sky;
+ groundBg(se);
  let x=0,h='';OFF=[];const SS=SEC();
  for(let i=0;i<NSEC();i++){OFF[i]=x;const w=SS[i].w*U;h+=`<div class="sec" data-s="${SS[i].id}" style="left:${F(x)}px;width:${F(w)}px">${backdrop(i,m)}</div>`;x+=w}
  UL=x;const nx=st.loc==='tuin'?SECS[st.secs]:LOCS[st.loc].secs[NSEC()];
@@ -1246,6 +1249,7 @@ function renderItems(){
 function updateSeason(){
  const m=mon(),se=SEA(m),sky=ART.sv[se].sky1;weather(se);
  land.style.background=sky;document.body.style.background=sky;
+ groundBg(se);
  const SV=st.loc==='tuin'?ART.sv[se]:ART[st.loc].sv[se];
  for(const bgSvg of land.querySelectorAll('.sec>svg.nat,#skyL>svg,#fronts>svg'))for(const[k,v]of Object.entries(SV))bgSvg.style.setProperty('--'+k,v);
  let rebuild=false;
