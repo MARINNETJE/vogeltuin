@@ -234,7 +234,8 @@ body.lensing .flock{visibility:hidden}
 .nav,.calm,.snd,.eye,.bb,.scope{transition:translate .38s cubic-bezier(.3,.8,.3,1),opacity .3s,transform .08s,box-shadow .08s}
 body.hudoff .nav{translate:0 calc(100% + 40px)}
 body.hudoff .calm{translate:calc(-100% - 20px) 0;opacity:0;pointer-events:none}
-body.hudoff .snd{translate:0 40px;opacity:0;pointer-events:none}
+body.hudoff .snd,body.hudoff .sav{translate:0 40px;opacity:0;pointer-events:none}
+.sav{right:174px}
 body.hudoff .bb,body.hudoff .scope{translate:0 98px}
 body.hudoff .eye{translate:48px 98px;opacity:.85}
 @keyframes bob{50%{transform:translateY(-2px) rotate(-3deg)}}
@@ -300,6 +301,7 @@ body.editing .fbadge,body.lensing .fbadge{display:none}
 <button class="scope chrome" id="scopeBtn" aria-label="Telescoop pakken"><svg viewBox="0 0 32 32"><path d="M5 17l17-8 3 6-17 8z" fill="#fff"/><path d="M22 9l4-2 3 6-4 2z" fill="#dfe8e2"/><circle cx="7.5" cy="20.5" r="3" fill="#7fcde8"/><path d="M15 19l-4 9M15 19l4 9" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></button>
 <button class="snd chrome" id="snd" aria-label="Geluid aan of uit"></button>
 <button class="eye chrome" id="eye" aria-label="Knoppen verbergen" aria-pressed="false"></button>
+<button class="eye sav chrome" id="sav" aria-label="Bewaarcode: tuin meenemen"></button>
 <div class="calm chrome" id="calm" title="Hoe stiller je bent, hoe eerder vogels zich laten zien"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M7 10a5 5 0 0 1 10 0c0 3-3 4-3 7a3 3 0 0 1-6 0"/><path d="M10 10a2 2 0 0 1 4 0"/></svg><span id="calmT">Rust</span><i><b id="calmB"></b></i></div>
 <div class="lens" id="lens"><div id="lblur"></div><svg id="bino" aria-hidden="true"></svg><div class="find" id="find"><b></b></div><div class="focus" id="focus"><div class="fbar" id="fbar"><i class="fz" id="fz"></i><i class="fh" id="fh"></i><b class="fm" id="fm"></b></div><div class="fmeter"><b id="fmet"></b></div></div><p id="lensT"></p><div class="ids" id="ids"></div><button class="lx" id="lensX">Laat zakken</button></div></main>
 
@@ -930,7 +932,7 @@ const BW={song:48,duck:76,heron:112,fly:52,goose:40,raptor:32,gull:34}; // klein
 const sc=$('#sc'),land=$('#land'),secsEl=$('#secs'),itemsEl=$('#items'),slotsEl=$('#slots'),birdsEl=$('#birds');
 let st,H=600,U=1,OFF=[],UL=0,placing=null,active=[];
 const fresh=()=>({t:2,f:25,secs:1,loc:'tuin',locs:['tuin'],gear:{},items:[{id:1,ty:'meidoorn',sec:0,sl:1,age:6,full:1,loc:'tuin'}],seen:{},last:Date.now(),spd:0,nid:2});
-function save(){st.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(st,(k,v)=>k==='g'?undefined:v))}catch(e){}}
+function save(){if(window.__imp)return;st.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(st,(k,v)=>k==='g'?undefined:v))}catch(e){}}
 try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.items)st=j}catch(e){}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){} // vraag de browser je voortgang niet zomaar op te ruimen
 let away=0,first=!st;
@@ -1793,6 +1795,20 @@ const SNDI=on=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 const EYEI=on=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${on?'':'<path d="M4 4l16 16"/>'}</svg>`;
 function setHud(on){st.hud=on?1:0;document.body.classList.toggle('hudoff',!on);const e=$('#eye');e.innerHTML=EYEI(on);e.setAttribute('aria-label',on?'Knoppen verbergen':'Knoppen tonen');e.setAttribute('aria-pressed',on?'false':'true')}
 setHud(st.hud!==0);$('#eye').onclick=()=>{setHud(st.hud===0);save()};
+// Bewaarcode: een app op het beginscherm van een iPhone heeft eigen opslag (los van Safari). Met een code neem je je tuin mee.
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+$('#sav').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg>';
+$('#sav').onclick=()=>{save();
+ const code='VT1:'+btoa(unescape(encodeURIComponent(JSON.stringify(st,(k,v)=>k==='g'?undefined:v)))),bt='border:0;border-radius:14px;padding:12px 16px;font:800 15px Nunito,sans-serif;color:#fff;background:#2f6b3a;box-shadow:0 4px 0 #1f4a28',ta='width:100%;box-sizing:border-box;height:84px;border-radius:12px;border:2px solid #d9e2db;padding:8px;font:12px monospace;color:#2c3a33;margin:8px 0';
+ openSheet('Bewaarcode','',`<div style="padding:4px 18px 22px;color:#2c3a33;font:600 14px/1.45 Nunito,sans-serif">
+ <p style="margin:0 0 4px"><b>Je tuin meenemen</b><br>Kopieer de code hieronder en plak hem op de andere plek (bijvoorbeeld in de app op je beginscherm).</p>
+ <textarea id="svOut" readonly style="${ta}">${code}</textarea><button id="svCopy" style="${bt}">Kopieer code</button>
+ <p style="margin:18px 0 4px"><b>Tuin terugzetten</b><br>Plak hier een code. Je huidige tuin wordt dan vervangen.</p>
+ <textarea id="svIn" placeholder="VT1:…" style="${ta}"></textarea><button id="svLoad" style="${bt};background:#f2783a;box-shadow:0 4px 0 #c95a24">Laad tuin</button></div>`);
+ $('#svOut').onfocus=function(){this.select()};
+ $('#svCopy').onclick=()=>{const t=$('#svOut');t.focus();t.select();let ok=0;try{ok=document.execCommand('copy')}catch(e){}try{navigator.clipboard&&navigator.clipboard.writeText(code);ok=1}catch(e){}$('#svCopy').textContent=ok?'Gekopieerd ✓':'Houd de code ingedrukt en kies Kopieer'};
+ $('#svLoad').onclick=()=>{try{const s=$('#svIn').value.trim().replace(/^VT1:/,''),j=JSON.parse(decodeURIComponent(escape(atob(s))));if(!j||!j.items)throw 0;window.__imp=1;localStorage.setItem(KEY,JSON.stringify(j));location.reload()}catch(e){$('#svLoad').textContent='Die code klopt niet';setTimeout(()=>{$('#svLoad').textContent='Laad tuin'},2000)}};
+};
 $('#snd').innerHTML=SNDI(st.snd);$('#snd').onclick=()=>{st.snd=st.snd?0:1;$('#snd').innerHTML=SNDI(st.snd);audio();save()};
 
 function spot(b,note,next){
