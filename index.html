@@ -797,7 +797,7 @@ const PAL0={
  w:{sky:'#b7cad6',sky2:'#eef3f3',far:'#c9d3cf',farD:'#aebcb7',grass:'#e6eee6',grassD:'#cfdad2',leaf:'#a79a83',leafD:'#8a7d68',hedgeL:'#a79a83',hedgeD:'#8a7d68',wa:'#a9c9d6',waD:'#86aebf'}};
 const PAL=Object.fromEntries(Object.entries(PAL0).map(([k,p])=>[k,{...p,s1:p.sky,s2:p.sky2,gr:p.grass,gr2:p.grassD,lf:p.leaf,lf2:p.leafD}]));
 const RAR=['','Algemeen','Vrij algemeen','Schaars','Zeldzaam','Zeer zeldzaam'];
-const MS=40000, SP=[1,4,0], SPL=['1×','4×','❚❚'], KEY='vogeltuin-v3';
+const MS=60000, SP=[1,4,0], SPL=['1×','4×','❚❚'], KEY='vogeltuin-v3';
 const FEA='<svg viewBox="0 0 24 24"><path d="M20 3C11 4 5 10 4 20l2 1c1-3 3-6 6-8-2 3-3 5-3 7 7-2 11-9 11-17z" fill="currentColor"/></svg>';
 const SECS=[
  {id:'tuin',n:'Achtertuin',w:711,cost:0,slots:[{x:228,k:'l',d:8},{x:375,k:'l',d:30},{x:505,k:'l',d:12},{x:635,k:'l',d:32}]},
@@ -966,10 +966,14 @@ const LOCS={
  strand:{n:'Strand',cost:260,map:[52,134],best:'winter',bs:ART.strand.bs||1.35,ds:'Eb en vloed, aanspoelsel na een storm en zeetrek bij harde westenwind.',
          secs:[{id:'strand',n:'Strand',w:840,slots:[{x:170,k:'sb',d:30},{x:470,k:'sb',d:38},{x:720,k:'sb',d:28}]}]},
  haven: {n:'Haven',cost:320,map:[300,226],soon:1,ds:'Stadsnatuur in Rotterdam: visdief en slechtvalk.'}};
+// Uitbreiden: weiland, park en duinen worden groter, zoals de tuin: je koopt er een stuk bij (een gespiegeld stuk landschap, zodat de rand aansluit).
+(function(){const X={weiland:[['Verder de polder',80,'Meer polder met sloot en wilgen.'],['Bij de molen',160,'Nog verder het land in.']],park:[['Achter de vijver',80,'Meer oever en gazon.'],['Aan de rand',160,'Nog meer park.']],duinen:[['Duinvallei',80,'Meer helm en duindoorn.'],['Hoge duinen',160,'Nog verder de duinen in.']]};
+ for(const loc in X){const sec=LOCS[loc].secs[0];X[loc].forEach(([n,cost,ds],i)=>{const sh=280;LOCS[loc].secs.push({id:loc+(i+2),n,cost,ds,w:sec.w,slots:sec.slots.map(t=>({x:i?((t.x+sh)%760)+40:Math.max(30,Math.min(810,840-t.x)),k:t.k,d:t.d+(i?-2:3)}))})})}})();
+const SECN=()=>st.loc==='tuin'?st.secs:Math.min(SEC().length,(st.xs&&st.xs[st.loc])||1);
 const locOf=sp=>sp.loc||['tuin'];
 const here=it=>(it.loc||'tuin')===st.loc;
 const SEC=()=>LOCS[st.loc].secs;
-const NSEC=()=>st.loc==='tuin'?st.secs:SEC().length;
+const NSEC=()=>SECN();
 const zOf=sp=>(sp.zl&&sp.zl[st.loc])||sp.z;
 const S=ALL.filter(sp=>(AB[sp.id]||sp.zt)&&(sp.zt||sp.at.some(a=>a==='tuin'||LOCS[a]||(a==='water'&&SECS.length>1)||SHOP.includes(a)||(ART.objects&&ART.objects[a]))));
 /* Determining: field marks (veldkenmerken) shown in the choice, and look-alikes offered as wrong answers */
@@ -1189,10 +1193,10 @@ function renderSky(m){const vars=Object.entries(ART.sv[SEA(m)]).map(([a,b])=>`--
  $('#skyL').innerHTML=`<svg class="nat" viewBox="${F(-ex)} ${F(ART.lawn-432*K)} ${F(w)} ${F(600*K)}" preserveAspectRatio="none" style="${vars};left:${F(-ex/K*U)}px;width:calc(${F(w/K*U*2)}px + 2px);height:200%;transform:scale(.5);transform-origin:0 0">${ART.sky}</svg>`}
 // Achtergrond van een locatie (bos, strand): getekend op 844 hoog, net als de demo's; 840 wereld-eenheden breed.
 const locVars=(loc,se)=>Object.entries(ART[loc].sv[se]).map(([a,b])=>`--${a}:${b}`).join(';');
-function locSvg(loc,m,inner,cls){const w=SEC()[0].w;
- return`<svg class="nat${cls?' '+cls:''}" viewBox="0 0 ${ART.locW} 844" preserveAspectRatio="none" style="${locVars(loc,SEA(m))};left:0;width:calc(${F(w*U*2)}px + 2px);height:200%;transform:scale(.5);transform-origin:0 0">${inner}</svg>`}
+function locSvg(loc,m,inner,cls,flip){const w=SEC()[0].w;
+ return`<svg class="nat${cls?' '+cls:''}" viewBox="0 0 ${ART.locW} 844" preserveAspectRatio="none" style="${locVars(loc,SEA(m))};left:0;width:calc(${F(w*U*2)}px + 2px);height:200%;transform:${flip?`translateX(${F(w*U)}px) scale(-.5,.5)`:'scale(.5)'};transform-origin:0 0">${inner}</svg>`}
 function backdrop(i,m){
- if(st.loc!=='tuin')return locSvg(st.loc,m,st.loc==='bos'?ART.bos.back:st.loc==='weiland'?ART.weiland.svg:st.loc==='park'?ART.park.svg:st.loc==='duinen'?ART.duinen.svg:ART.strand.svg,'loc');
+ if(st.loc!=='tuin')return locSvg(st.loc,m,st.loc==='bos'?ART.bos.back:st.loc==='weiland'?ART.weiland.svg:st.loc==='park'?ART.park.svg:st.loc==='duinen'?ART.duinen.svg:ART.strand.svg,'loc',i%2===1);
  // de hele tuin (achtertuin, sloot, bosrand, boomgaard) is één doorlopende tekening, in de eerste sectie;
  // #land knipt hem af na het laatste open gebied (plus het stukje onder het bordje)
  if(i>0)return'';
@@ -1219,10 +1223,10 @@ function render(){
  land.style.background=sky;document.body.style.background=sky;
  let x=0,h='';OFF=[];const SS=SEC();
  for(let i=0;i<NSEC();i++){OFF[i]=x;const w=SS[i].w*U;h+=`<div class="sec" data-s="${SS[i].id}" style="left:${F(x)}px;width:${F(w)}px">${backdrop(i,m)}</div>`;x+=w}
- UL=x;const nx=st.loc==='tuin'&&SECS[st.secs];
+ UL=x;const nx=st.loc==='tuin'?SECS[st.secs]:LOCS[st.loc].secs[NSEC()];
  $('#fronts').innerHTML=st.loc==='bos'?locSvg('bos',m,ART.bos.fsvg):'';$('#fronts').style.width=F(UL)+'px';
 $('#scopeBtn').classList.toggle('on',st.loc==='strand'&&!!st.gear.telescoop);
- if(nx){const w=420*U;h+=`<div class="sec" style="left:${F(x)}px;width:${F(w)}px">${backdrop(st.secs,m)}<div class="fog"></div><button class="sign" id="sign">${nx.n}<small>${FEA.replace('<svg','<svg width="13" height="13"')} ${nx.cost} veertjes · ${nx.ds}</small></button></div>`;x+=w}
+ if(nx){const w=420*U;h+=`<div class="sec" style="left:${F(x)}px;width:${F(w)}px;overflow:hidden">${backdrop(st.loc==='tuin'?st.secs:NSEC(),m)}<div class="fog"></div><button class="sign" id="sign">${nx.n}<small>${FEA.replace('<svg','<svg width="13" height="13"')} ${nx.cost} veertjes · ${nx.ds}</small></button></div>`;x+=w}
  land.style.width=F(x)+'px';secsEl.innerHTML=h;if(st.loc==='tuin')renderSky(m);else $('#skyL').innerHTML='';lastCoast=null;coast(true);
  const sg=$('#sign');if(sg)sg.onclick=unlock;
  renderItems();renderSlots();hdr();
@@ -1381,7 +1385,7 @@ function wlY(x,t){const T=ART.strand,i=clamp(x/T.step,0,T.wl.length-1.001),i0=Ma
 const groundFree=(x,y,w,self)=>!active.some(b=>b!==self&&!b.fly&&!b.gone&&Math.abs(b.y-y)<30*U&&Math.abs(b.x-x)<((b.bw||w)+w)/2*.9);
 const freeAt=(x,y,d)=>!active.some(b=>!b.fly&&Math.hypot(b.x-x,b.y-y)<d*U);
 function locSpawn({sp,hosts}){
- const R=Math.random,any=a=>a[R()*a.length|0],L=st.loc,W=ART.locW,dir=R()<.5;let z=zOf(sp),ax,ay,o=null;
+ const R=Math.random,any=a=>a[R()*a.length|0],L=st.loc,LW=ART.locW,W=LW*(L==='tuin'?1:NSEC()),mx=x=>{const q=((x%(2*LW))+2*LW)%(2*LW);return q>LW?2*LW-q:q},dir=R()<.5;let z=zOf(sp),ax,ay,o=null;
  if(L==='bos'){
   const B=ART.bos,hs=hosts.filter(h=>h.g&&h.g.pts&&active.filter(b=>b.hostId===h.id).length<(h.ty==='mierenhoop'?1:2));
   if(hs.length&&(!sp.at.includes('bos')||R()<.7)){const h=any(hs),free=h.g.pts.filter(p=>freeAt(p.x,p.y,30));
@@ -1393,13 +1397,13 @@ function locSpawn({sp,hosts}){
   else if(z==='g'){ax=60+R()*(W-120);ay=B.mid+40+R()*(B.floor+50-B.mid-40);o={perch:'bodem'}}
   else{const hl=any([[W*.38,B.mid+16,52],[W*.86,B.mid+22,44]]);ax=hl[0]+(R()-.5)*hl[2]*.9;ay=hl[1]-hl[2]*(.45+R()*.35);o={perch:'struik'}}
  }else if(L==='park'){
-  const Pk=ART.park,pv=x=>lin(Pk.sl,x),hb=Pk.helft;
+  const Pk=ART.park,pv=x=>lin(Pk.sl,mx(x)),hb=Pk.helft;
   {const hs=hosts.filter(h=>h.g&&h.g.pts&&active.filter(b=>b.hostId===h.id).length<(h.ty==='holleboom'?2:3));
    if(hs.length&&R()<.75){const h=any(hs),free=h.g.pts.filter(p=>freeAt(p.x,p.y,26));
     if(free.length){const p=any(free),sw=['nestvlot','rietoever','eendenvoer'].includes(h.ty);o={perch:ITP[h.ty],host:h.ty,hostId:h.id,z:sw?'w':'g',sc:.95};addBird(sp,p.x,p.y,dir,0,0,o);return}}}
   if(z==='s'){const vx=sc.scrollLeft,vw=sc.clientWidth,span=vw+(160+R()*160)*U;addBird(sp,dir?vx-(70+R()*60)*U:vx+vw+(70+R()*60)*U,(110+R()*200)*U,dir,1,dir?span:-span,{perch:'lucht'});return}
   if(z==='w'){ax=60+R()*(W-120);ay=pv(ax)+(R()-.5)*hb*.9;o={perch:'water',wx:ax,sc:.95,z:'w'};
-   if(Math.abs(ax-W*.5)<110)return;const x0=A(ax),y0=A(ay);if(!freeAt(x0,y0,24))return;addBird(sp,x0,y0,dir,0,0,o);
+   if(Math.abs(mx(ax)-LW*.5)<110)return;const x0=A(ax),y0=A(ay);if(!freeAt(x0,y0,24))return;addBird(sp,x0,y0,dir,0,0,o);
    if(sp.grp){const n=sp.grp[0]+(R()*(sp.grp[1]-sp.grp[0]+1)|0)-1;for(let i=1;i<=n;i++){const gx=ax+(i%2?1:-1)*(28+R()*20)*Math.ceil(i/2);setTimeout(()=>{if(st.loc===L)addBird(sp,A(gx),A(pv(gx)+(R()-.5)*hb*.7),R()<.5,0,0,{...o,wx:gx})},200+R()*600)}}return}
   if(z==='b'){ax=40+R()*(W-80);ay=pv(ax)+hb+(R()<.5?10:26);o={perch:'waterkant',wx:ax,sc:.95,z:'b'}}
   else{ax=40+R()*(W-80);ay=Pk.gras[0]+R()*(Pk.gras[1]-Pk.gras[0]);o={perch:'gras',wx:ax,sc:.9+.2*clamp((ay-Pk.gras[0])/(Pk.gras[1]-Pk.gras[0]),0,1),z:'g'}}
@@ -1417,7 +1421,7 @@ function locSpawn({sp,hosts}){
   {const x=A(ax),y=A(ay);if(!freeAt(x,y,24)||!groundFree(x,y,BW[sp.sh||'song']*U*sp.s*(o.sc||1)*(LOCS[L].bs||1)))return;addBird(sp,x,y,dir,0,0,o);
    if(sp.grp){const n=sp.grp[0]+(R()*(sp.grp[1]-sp.grp[0]+1)|0)-1;for(let i=1;i<=n;i++){const gx=ax+(i%2?1:-1)*(20+R()*18)*Math.ceil(i/2);setTimeout(()=>{if(st.loc===L)addBird(sp,A(gx),A(ay+(R()-.5)*8),R()<.5,0,0,{...o,wx:gx})},200+R()*600)}}return}
 }else if(L==='weiland'){
-  const Wd=ART.weiland,sl=x=>lin(Wd.sl,x);
+  const Wd=ART.weiland,sl=x=>lin(Wd.sl,mx(x));
   {const hs=hosts.filter(h=>h.g&&h.g.pts&&active.filter(b=>b.hostId===h.id).length<(h.ty==='uitkijkpaal'?1:3));
    if(hs.length&&R()<.75){const h=any(hs),free=h.g.pts.filter(p=>freeAt(p.x,p.y,26));
     if(free.length){const p=any(free),pz=h.ty==='uitkijkpaal'?'p':'g';o={perch:ITP[h.ty],host:h.ty,hostId:h.id,z:pz,sc:.9+.2*clamp((p.y*K/U-Wd.gras[0])/(Wd.gras[1]-Wd.gras[0]),0,1)};addBird(sp,p.x,p.y,dir,0,0,o);return}}}
@@ -2055,10 +2059,10 @@ function speciesInfo(id,tab){
  $('#lbBack').onclick=()=>logbook(tab||'all');
 }
 function unlock(){
- const nx=SECS[st.secs];if(!nx)return;
- if(st.f<nx.cost)return toast(`Nog ${nx.cost-st.f} veertjes nodig voor de ${nx.n}`);
- st.f-=nx.cost;st.secs++;render();save();toast(`De ${nx.n} is van jou!`);
- sc.scrollTo({left:OFF[st.secs-1]-20,behavior:'smooth'});
+ const tu=st.loc==='tuin',nx=tu?SECS[st.secs]:LOCS[st.loc].secs[NSEC()];if(!nx)return;
+ if(st.f<nx.cost)return toast(`Nog ${nx.cost-st.f} veertjes nodig voor ${tu?'de ':''}${nx.n}`);
+ st.f-=nx.cost;if(tu)st.secs++;else st.xs={...(st.xs||{}),[st.loc]:NSEC()+1};render();save();toast(tu?`De ${nx.n} is van jou!`:`${nx.n} is erbij!`);
+ sc.scrollTo({left:OFF[NSEC()-1]-20,behavior:'smooth'});
 }
 /* ---------- kaart en reizen ---------- */
 function mapSVG(){
