@@ -17,7 +17,9 @@
 html,body{height:100%}
 body{margin:0;background:#b9d9e6;color:var(--ink);font:600 16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden;transition:background 2.2s ease;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* slepen mag nooit tekst of plaatjes selecteren (blauw op de telefoon) */
-input,textarea{-webkit-user-select:text;user-select:text}img,svg{-webkit-user-drag:none}
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}
+/* de bewaarcode: geen vergrootglas of selectie bij aanraken; kopiëren gaat met de knop */
+#svOut{-webkit-user-select:none;user-select:none;pointer-events:none}img,svg{-webkit-user-drag:none}
 button{font:inherit;color:inherit;cursor:pointer}
 h2,h3{font-family:var(--H);font-weight:800}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -48,7 +50,7 @@ button.rb:active,.tb:active>span:first-child,.buy:active,.x:active,.pb:active{tr
 <button class="rb spd" id="spd" aria-label="Snelheid van de tijd">1×</button></header>
 
 <style>
-.world{position:fixed;inset:0;overflow:hidden}
+.world{position:fixed;inset:0 0 calc(-1*var(--gap,0px)) 0;overflow:hidden}
 .scroller{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior:none} /* geen terugveren voorbij de randen: daar is geen achtergrond */
 #land{overflow-x:clip}
 #skyL{position:absolute;top:0;left:0;height:100%}
@@ -1204,7 +1206,9 @@ function backdrop(i,m){
  return`<svg class="nat" viewBox="${F(-ex)} ${F(ART.lawn-432*K)} ${F(w)} ${F(600*K)}" preserveAspectRatio="none" style="${vars};left:${F(-ex/K*U)}px;width:calc(${F(w/K*U*2)}px + 2px);height:200%;transform:scale(.5);transform-origin:0 0">${ART.bg}</svg>`}
 
 /* ---------- render ---------- */
-function layout(){H=sc.clientHeight||600;U=H/600}
+// iPhone-app op het beginscherm: de pagina is soms een stukje korter dan het scherm (een blauwe balk onderaan). Dat stukje trekken we er weer bij.
+function fitGap(){let g=0;try{const sa=navigator.standalone||matchMedia('(display-mode:standalone)').matches;if(sa&&innerHeight>innerWidth){g=screen.height-innerHeight;if(g<0||g>80)g=0}}catch(e){}document.documentElement.style.setProperty('--gap',g+'px')}
+function layout(){fitGap();H=sc.clientHeight||600;U=H/600}
 function weather(se){const wx=$('#wx'),key=se+st.loc;if(!wx||wx.dataset.se===key)return;wx.dataset.se=key;
  if(st.loc==='strand'&&se!=='w'){wx.innerHTML='';return} // geen bloesem of blad op het strand
  const cfg={s:[9,['#fff8f2','#f6c9d4'],6,4,'50%'],z:[5,['#ffffff'],5,5,'50%'],a:[13,['#f2a33a','#d4702a','#c92a1e'],10,6,'0 100%'],w:[28,['#ffffff'],6,6,'50%']}[se];
@@ -1951,7 +1955,8 @@ $('#set').onclick=()=>{save();
   else{try{const old=JSON.parse(st.adm);delete old.adm;window.__imp=1;localStorage.setItem(KEY,JSON.stringify(old));location.reload()}catch(e){st.adm=0;save();hdr()}}};
  $('#setSnd').onclick=()=>{st.snd=st.snd?0:1;$('#setSnd').textContent=sndTxt();audio();save()};
  $('#svOut').onfocus=function(){this.select()};
- $('#svCopy').onclick=()=>{const t=$('#svOut');t.focus();t.select();let ok=0;try{ok=document.execCommand('copy')}catch(e){}try{navigator.clipboard&&navigator.clipboard.writeText(code);ok=1}catch(e){}$('#svCopy').textContent=ok?'Gekopieerd ✓':'Houd de code ingedrukt en kies Kopieer'};
+ $('#svCopy').onclick=()=>{const t=$('#svOut');t.focus();t.select();let ok=0;try{ok=document.execCommand('copy')}catch(e){}const manual=()=>{t.style.pointerEvents='auto';t.style.webkitUserSelect='text';t.style.userSelect='text';$('#svCopy').textContent='Houd de code ingedrukt en kies Kopieer'};
+  try{if(navigator.clipboard){navigator.clipboard.writeText(code).then(()=>{$('#svCopy').textContent='Gekopieerd ✓'},manual);ok=1}}catch(e){}$('#svCopy').textContent=ok?'Gekopieerd ✓':'Houd de code ingedrukt en kies Kopieer';if(!ok)manual()};
  $('#svLoad').onclick=()=>{try{const s=$('#svIn').value.trim().replace(/^VT1:/,''),j=JSON.parse(decodeURIComponent(escape(atob(s))));if(!j||!j.items)throw 0;window.__imp=1;localStorage.setItem(KEY,JSON.stringify(j));location.reload()}catch(e){$('#svLoad').textContent='Die code klopt niet';setTimeout(()=>{$('#svLoad').textContent='Laad tuin'},2000)}};
 };
 
