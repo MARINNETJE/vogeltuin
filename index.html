@@ -51,8 +51,8 @@ button.rb:active,.tb:active>span:first-child,.buy:active,.x:active,.pb:active{tr
 
 <style>
 .world{position:fixed;inset:0 0 calc(-1*var(--gap,0px)) 0;overflow:hidden}
-/* de wereld is zo hoog als het hele scherm (ook onder de werkbalk van Safari), zodat het landschap doorloopt en er geen balk ontstaat */
-@supports (height:100lvh){.world{bottom:auto;height:calc(max(100%,100lvh) + var(--gap,0px))}}
+/* Safari kleurt de balken boven en onder (achter de werkbalk) naar een vast element dat de rand raakt: boven lucht, onder grond */
+.edge{position:fixed;left:0;right:0;pointer-events:none;z-index:5;transition:background 2.2s ease}#edgeT{top:0;height:max(1px,env(safe-area-inset-top))}#edgeB{bottom:0;height:3px}
 .scroller{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior:none} /* geen terugveren voorbij de randen: daar is geen achtergrond */
 #land{overflow-x:clip}
 #skyL{position:absolute;top:0;left:0;height:100%}
@@ -295,6 +295,7 @@ body.editing .fbadge,body.lensing .fbadge{display:none}
 .scope{position:absolute;right:12px;bottom:calc(164px + env(safe-area-inset-bottom));z-index:50;width:56px;height:56px;border-radius:50%;border:0;background:#2f6b3a;box-shadow:0 4px 0 #1f4a28;display:none;place-items:center;padding:0;transition:transform .08s,box-shadow .08s}
 .scope{transition:translate .38s cubic-bezier(.3,.8,.3,1),opacity .3s,transform .08s,box-shadow .08s}.scope.on{display:grid}.scope svg{width:32px;height:32px}.scope:active{transform:translateY(3px);box-shadow:none}
 </style>
+<div class="edge" id="edgeT"></div><div class="edge" id="edgeB"></div>
 <main class="world" id="world"><div class="scroller" id="sc"><div class="land" id="land"><div id="skyL"></div><div id="secs"></div><div id="items"></div><div id="fronts"></div><div id="slots"></div><div id="birds"></div><div id="flyL"></div></div></div><div class="wx" id="wx"></div>
 <button class="hint" id="hL" aria-label="Vogels links"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="#fff" stroke-width="2.4" fill="none"/></svg><span></span></button>
 <button class="hint" id="hR" aria-label="Vogels rechts"><span></span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke="#fff" stroke-width="2.4" fill="none"/></svg></button>
@@ -1225,7 +1226,7 @@ function flock(){if(!document.hidden&&sc.clientWidth){const f=document.createEle
  setTimeout(flock,25000+Math.random()*35000)}
 setTimeout(flock,6000);
 // onder de pagina (achter de werkbalk van Safari of onder de rand van het scherm) loopt de grond door in plaats van blauwe lucht
-function groundBg(se){const SV=st.loc==='tuin'?ART.sv[se]:ART[st.loc].sv[se];document.documentElement.style.background=(st.loc==='duinen'||st.loc==='strand')&&SV['zand-lt']?SV['zand-lt']:SV.grass||SV.sky1}
+function groundBg(se){const SV=st.loc==='tuin'?ART.sv[se]:ART[st.loc].sv[se];const gr=(st.loc==='duinen'||st.loc==='strand')&&SV['zand-lt']?SV['zand-lt']:SV.grass||SV.sky1;document.documentElement.style.background=gr;const eb=document.getElementById('edgeB'),et=document.getElementById('edgeT');if(eb)eb.style.background=gr;if(et)et.style.background=SV.sky1}
 function render(){
  const m=mon(),se=SEA(m),sky=ART.sv[se].sky1;weather(se);
  land.style.background=sky;document.body.style.background=sky;
@@ -1952,6 +1953,7 @@ $('#set').onclick=()=>{save();
  <button id="setSnd" style="${bt};width:100%;text-align:left;margin-bottom:6px">${sndTxt()}</button>
  <button id="setAdm" style="${bt};width:100%;text-align:left;margin-bottom:6px;background:${st.adm?'#c0392b':'#6b6f76'};box-shadow:0 4px 0 ${st.adm?'#8e2a1f':'#4a4d52'}">${admTxt()}</button>
  <p style="margin:2px 0 0;font-size:12px;color:#6b756f">Testmodus met oneindig veel veertjes. Als je hem uitzet, krijg je je oude voortgang terug.</p>
+ <p style="margin:14px 0 0;font:600 11px/1.4 monospace;color:#8a948e">${(()=>{let sa=0;try{sa=navigator.standalone||matchMedia('(display-mode:standalone)').matches}catch(e){}const w=document.getElementById('world').getBoundingClientRect(),vv=window.visualViewport;return `scherm ${screen.width}×${screen.height} · venster ${innerWidth}×${innerHeight} · vv ${vv?Math.round(vv.height):'-'} · wereld ${Math.round(w.top)}–${Math.round(w.bottom)} · app ${sa?'ja':'nee'} · gap ${getComputedStyle(document.documentElement).getPropertyValue('--gap')}`})()}</p>
  <p style="margin:18px 0 4px"><b>Je tuin meenemen</b><br>Kopieer de code hieronder en plak hem op de andere plek (bijvoorbeeld in de app op je beginscherm).</p>
  <textarea id="svOut" readonly style="${ta}">${code}</textarea><button id="svCopy" style="${bt}">Kopieer code</button>
  <p style="margin:18px 0 4px"><b>Tuin terugzetten</b><br>Plak hier een code. Je huidige tuin wordt dan vervangen.</p>
