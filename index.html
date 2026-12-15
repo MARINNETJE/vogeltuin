@@ -50,9 +50,9 @@ button.rb:active,.tb:active>span:first-child,.buy:active,.x:active,.pb:active{tr
 <button class="rb spd" id="spd" aria-label="Snelheid van de tijd">1×</button></header>
 
 <style>
-.world{position:fixed;inset:0 0 calc(-1*var(--gap,0px)) 0;overflow:hidden}
+.world{position:fixed;inset:0;overflow:hidden}
 /* Safari kleurt de balken boven en onder (achter de werkbalk) naar een vast element dat de rand raakt: boven lucht, onder grond */
-.edge{position:fixed;left:0;right:0;pointer-events:none;z-index:5;transition:background 2.2s ease}#edgeT{top:0;height:max(1px,env(safe-area-inset-top))}#edgeB{bottom:0;height:3px}
+.edge{position:fixed;left:0;right:0;pointer-events:none;z-index:5}#edgeT{top:0;height:max(8px,env(safe-area-inset-top));background:#b9d9e6}#edgeB{bottom:0;height:8px;background:#98c06a}
 .scroller{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior:none} /* geen terugveren voorbij de randen: daar is geen achtergrond */
 #land{overflow-x:clip}
 #skyL{position:absolute;top:0;left:0;height:100%}
@@ -1210,8 +1210,7 @@ function backdrop(i,m){
 
 /* ---------- render ---------- */
 // iPhone-app op het beginscherm: de pagina is soms een stukje korter dan het scherm (een blauwe balk onderaan). Dat stukje trekken we er weer bij.
-function fitGap(){let g=0;try{const sa=navigator.standalone||matchMedia('(display-mode:standalone)').matches;if(sa&&innerHeight>innerWidth){g=screen.height-innerHeight;if(g<0||g>80)g=0}}catch(e){}document.documentElement.style.setProperty('--gap',g+'px')}
-function layout(){fitGap();H=sc.clientHeight||600;U=H/600}
+function layout(){H=sc.clientHeight||600;U=H/600}
 function weather(se){const wx=$('#wx'),key=se+st.loc;if(!wx||wx.dataset.se===key)return;wx.dataset.se=key;
  if(st.loc==='strand'&&se!=='w'){wx.innerHTML='';return} // geen bloesem of blad op het strand
  const cfg={s:[9,['#fff8f2','#f6c9d4'],6,4,'50%'],z:[5,['#ffffff'],5,5,'50%'],a:[13,['#f2a33a','#d4702a','#c92a1e'],10,6,'0 100%'],w:[28,['#ffffff'],6,6,'50%']}[se];
@@ -1953,7 +1952,7 @@ $('#set').onclick=()=>{save();
  <button id="setSnd" style="${bt};width:100%;text-align:left;margin-bottom:6px">${sndTxt()}</button>
  <button id="setAdm" style="${bt};width:100%;text-align:left;margin-bottom:6px;background:${st.adm?'#c0392b':'#6b6f76'};box-shadow:0 4px 0 ${st.adm?'#8e2a1f':'#4a4d52'}">${admTxt()}</button>
  <p style="margin:2px 0 0;font-size:12px;color:#6b756f">Testmodus met oneindig veel veertjes. Als je hem uitzet, krijg je je oude voortgang terug.</p>
- <p style="margin:14px 0 0;font:600 11px/1.4 monospace;color:#8a948e">${(()=>{let sa=0;try{sa=navigator.standalone||matchMedia('(display-mode:standalone)').matches}catch(e){}const w=document.getElementById('world').getBoundingClientRect(),vv=window.visualViewport;return `scherm ${screen.width}×${screen.height} · venster ${innerWidth}×${innerHeight} · vv ${vv?Math.round(vv.height):'-'} · wereld ${Math.round(w.top)}–${Math.round(w.bottom)} · app ${sa?'ja':'nee'} · gap ${getComputedStyle(document.documentElement).getPropertyValue('--gap')}`})()}</p>
+ <p style="margin:14px 0 0;font:600 11px/1.4 monospace;color:#8a948e">${(()=>{let sa=0;try{sa=navigator.standalone||matchMedia('(display-mode:standalone)').matches}catch(e){}const w=document.getElementById('world').getBoundingClientRect(),vv=window.visualViewport;return `scherm ${screen.width}×${screen.height} · venster ${innerWidth}×${innerHeight} · vv ${vv?Math.round(vv.height):'-'} · wereld ${Math.round(w.top)}–${Math.round(w.bottom)} · app ${sa?'ja':'nee'} · rand ${getComputedStyle(document.querySelector('.top')).top}/${getComputedStyle(document.querySelector('.nav')).bottom} · html ${document.documentElement.clientHeight} · vv-top ${vv?Math.round(vv.offsetTop):'-'}`})()}</p>
  <p style="margin:18px 0 4px"><b>Je tuin meenemen</b><br>Kopieer de code hieronder en plak hem op de andere plek (bijvoorbeeld in de app op je beginscherm).</p>
  <textarea id="svOut" readonly style="${ta}">${code}</textarea><button id="svCopy" style="${bt}">Kopieer code</button>
  <p style="margin:18px 0 4px"><b>Tuin terugzetten</b><br>Plak hier een code. Je huidige tuin wordt dan vervangen.</p>
