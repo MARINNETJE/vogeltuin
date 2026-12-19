@@ -1221,7 +1221,7 @@ const gapW=(sp,a,b)=>Math.max(a+Math.random()*b,BW[sp.sh||'song']*U*sp.s*(LOCS[s
 
 /* ---------- state ---------- */
 const sc=$('#sc'),land=$('#land'),secsEl=$('#secs'),itemsEl=$('#items'),slotsEl=$('#slots'),birdsEl=$('#birds');
-const VERSIE=1; // ophogen bij elke publicatie; staat in Instellingen
+const VERSIE='1.2'; // bij elke publicatie een stap omhoog (1.2, 1.3, 1.4, …); versie 2 komt later; staat in Instellingen
 let st,H=600,SH=600,OFFY=0,U=1,OFF=[],UL=0,placing=null,active=[];
 const fresh=()=>({t:2,f:25,secs:1,loc:'tuin',locs:['tuin'],gear:{},items:[{id:1,ty:'meidoorn',sec:0,sl:1,age:6,full:1,loc:'tuin'}],seen:{},last:Date.now(),nid:2});
 function save(){if(window.__imp)return;st.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(st,(k,v)=>k==='g'?undefined:v))}catch(e){}}
