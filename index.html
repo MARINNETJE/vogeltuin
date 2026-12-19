@@ -55,7 +55,7 @@ button.rb:active,.tb:active>span:first-child,.buy:active,.x:active,.pb:active{tr
 /* Safari kleurt de balken boven en onder (achter de werkbalk) naar een vast element dat de rand raakt: boven lucht, onder grond */
 .edge{position:fixed;left:0;right:0;pointer-events:none;z-index:5}#edgeT{top:0;height:max(8px,env(safe-area-inset-top));background:#b9d9e6}#edgeB{bottom:0;height:8px;background:#98c06a}
 /* als app op het beginscherm is er geen Safari-balk om te kleuren: de randstrook onderin zou dan een afwijkend groen streepje over de scène zijn */
-html.sa #edgeB{display:none}
+html.sa #edgeB,body.hudoff #edgeB{display:none}
 .scroller{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior:none} /* geen terugveren voorbij de randen: daar is geen achtergrond */
 #land{overflow-x:clip}
 #skyL{position:absolute;top:0;left:0;height:100%}
@@ -235,7 +235,8 @@ body.lensing .flock{visibility:hidden}
 .calm svg{width:16px;height:16px}
 .snd{position:absolute;right:12px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:50;width:40px;height:40px;border-radius:50%;border:0;background:#fff;box-shadow:var(--edge);display:grid;place-items:center;padding:0}
 .snd svg{width:20px;height:20px}
-.vbird.fly{pointer-events:none}
+/* vliegers zijn aan te tikken, met een ruime tikzone (ze zijn klein en bewegen) */
+.vbird.fly{pointer-events:auto}.vbird.fly::after{content:"";position:absolute;inset:-22px;border-radius:50%}
 .vbird.rev .rb-ooievaar-onder,.vbird.known .rb-ooievaar-onder,.vbird.rev .rb-lepelaar-onder,.vbird.known .rb-lepelaar-onder{filter:drop-shadow(0 0 1.4px rgba(48,76,98,.7)) drop-shadow(0 1px 1px rgba(48,76,98,.25))} /* wit tegen een lichte lucht: een zachte blauwgrijze rand */
 /* HUD verbergen: navigatie, Rust-balk en instellingen schuiven weg; het oog blijft bereikbaar */
 .eye{position:absolute;right:60px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:50;width:40px;height:40px;border-radius:50%;border:0;background:#fff;box-shadow:var(--edge);display:grid;place-items:center;padding:0;color:var(--ink)}
@@ -1220,7 +1221,7 @@ const gapW=(sp,a,b)=>Math.max(a+Math.random()*b,BW[sp.sh||'song']*U*sp.s*(LOCS[s
 
 /* ---------- state ---------- */
 const sc=$('#sc'),land=$('#land'),secsEl=$('#secs'),itemsEl=$('#items'),slotsEl=$('#slots'),birdsEl=$('#birds');
-let st,H=600,U=1,OFF=[],UL=0,placing=null,active=[];
+let st,H=600,SH=600,OFFY=0,U=1,OFF=[],UL=0,placing=null,active=[];
 const fresh=()=>({t:2,f:25,secs:1,loc:'tuin',locs:['tuin'],gear:{},items:[{id:1,ty:'meidoorn',sec:0,sl:1,age:6,full:1,loc:'tuin'}],seen:{},last:Date.now(),nid:2});
 function save(){if(window.__imp)return;st.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(st,(k,v)=>k==='g'?undefined:v))}catch(e){}}
 try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.items)st=j}catch(e){}
@@ -1440,7 +1441,13 @@ function backdrop(i,m){
 
 /* ---------- render ---------- */
 // iPhone-app op het beginscherm: de pagina is soms een stukje korter dan het scherm (een blauwe balk onderaan). Dat stukje trekken we er weer bij.
-function layout(){H=sc.clientHeight||600;U=H/600}
+// Lucht bijsnijden: de wereld is SKYCROP hoger dan het scherm en loopt boven het scherm uit; de onderkant blijft aan de onderkant.
+// SH = schermhoogte, H = wereldhoogte (U = H/600), OFFY = wat er boven het scherm uit steekt.
+const SKYCROP=.12;
+function layout(){SH=sc.clientHeight||600;H=SH/(1-SKYCROP);U=H/600;OFFY=H-SH;landBox()}
+function landBox(){land.style.height=F(H)+'px';land.style.top=F(-OFFY)+'px'}
+// vogels in de lucht: onder de bovenbalk (150 px van boven) en niet lager dan de horizon
+function skyY(){const lo=Math.max(110*U,150+OFFY),hi=Math.max(310*U,lo+80*U);return lo+Math.random()*(hi-lo)}
 function weather(se){const wx=$('#wx'),key=se+st.loc;if(!wx||wx.dataset.se===key)return;wx.dataset.se=key;
  if(['strand','haven','boot'].includes(st.loc)&&se!=='w'){wx.innerHTML='';return} // geen bloesem of blad op het strand
  const cfg={s:[9,['#fff8f2','#f6c9d4'],6,4,'50%'],z:[5,['#ffffff'],5,5,'50%'],a:[13,['#f2a33a','#d4702a','#c92a1e'],10,6,'0 100%'],w:[28,['#ffffff'],6,6,'50%']}[se];
@@ -1597,10 +1604,10 @@ function trySpawn(now){
  const hasRoom=h=>active.filter(b=>b.hostId===h.id).length<capOf(h);
  if(Z==='s'){fly=1; // luchtvogels vliegen over het scherm zoals je nu kijkt: ze komen van een rand en blijven bij vegen op hun plek in de lucht
   const vx=sc.scrollLeft,vw=sc.clientWidth,low=sp.at[0]==='water'&&st.secs>=2&&OFF[1]<vx+vw&&R()<.6,span=vw+(160+R()*160)*U;
-  x=dir?vx-(70+R()*60)*U:vx+vw+(70+R()*60)*U;y=low?(370+R()*40)*U:(110+R()*200)*U;dx=dir?span:-span}
+  x=dir?vx-(70+R()*60)*U:vx+vw+(70+R()*60)*U;y=low?(370+R()*40)*U:skyY();dx=dir?span:-span}
  else if(Z==='w'){if(st.secs<2)return;const n=hosts.length&&R()<.7?any(hosts):null;x=n?n.g.cx+(R()*2-1)*50*U:OFF[1]+(250+R()*440)*U;x=Math.min(OFF[1]+690*U,Math.max(OFF[1]+250*U,x));y=(424+R()*32)*U}
  else if(Z==='b'){if(st.secs<2)return;x=OFF[1]+(R()<.5?175+R()*60:640+R()*70)*U;y=(416+R()*12)*U}
- else if(Z==='g'){const n=hosts.length&&R()<.7?any(hosts):null;y=(450+R()*60)*U;if(n)x=n.g.cx+(R()*2-1)*70*U;else{const ok=[...Array(st.secs).keys()].filter(i=>i!==1),i=any(ok);x=OFF[i]+(60+R()*(SECS[i].w-120))*U}
+ else if(Z==='g'){const n=hosts.length&&R()<.7?any(hosts):null;y=Math.min(450*U+R()*60*U,Math.max(455*U,SH-178+OFFY));if(n)x=n.g.cx+(R()*2-1)*70*U;else{const ok=[...Array(st.secs).keys()].filter(i=>i!==1),i=any(ok);x=OFF[i]+(60+R()*(SECS[i].w-120))*U}
   x=Math.min(Math.max(x,OFF[0]+(terrEdge(y/U)+22)*U),UL-30*U);if(!groundFree(x,y,BW[sp.sh||'song']*U*sp.s))return}
  else{let per=hosts.filter(h=>h.g.can&&hasRoom(h));if(!per.length&&sp.at.includes('tuin')&&R()<.6)per=st.items.filter(i=>i.g&&i.g.can&&hasRoom(i));
   if(per.length){const fv=per.filter(p=>p.ty==='voer'),nk=per.filter(p=>nesting(p)&&p.nest.sp===sp.id),h=nk.length&&R()<.8?any(nk):fv.length&&R()<.65?any(fv):any(per),c2=h.g.can;let ky=R()*1.2-.25;
@@ -1615,7 +1622,7 @@ function trySpawn(now){
    if(CLIMB.includes(sp.id)&&(h.ty==='nestkast'||h.ty==='voer')){const k=U*OSC[h.ty],sd=R()<.5?'l':'r';x=h.g.cx+(sd==='l'?-5:5)*k;y=h.g.by-(h.ty==='voer'?75+R()*60:60+R()*55)*k;o.cling={x,side:sd};o.hgt=.3}
    // klimmers in een boom: tegen de stam (rand van de echte stam), niet rechtop op een twijg
    else if(CLIMB.includes(sp.id)){const tk=trunkOf(h);if(tk){const sd=R()<.5?'l':'r',e=tk[sd],u=.15+R()*.45;x=e[0]+(e[2]-e[0])*u;y=e[1]+(e[3]-e[1])*u;o.cling={x,side:sd};o.hgt=u*.5}}
-  }else{x=OFF[0]+(135+R()*(SECS[0].w-165))*U;y=ART.fence*U;o={perch:'hek'}}}
+  }else{x=OFF[0]+(135+R()*(SECS[0].w-165))*U;y=(ART.fence+2.5)*U;o={perch:'hek'}}}
 
  if(sp.path==='circle'&&Z==='s'){skyCircle(sp,dir);return}
  if(sp.flock==='v'){skyV(sp,x,Math.min(y,200*U),dir,dx);return}
@@ -1638,7 +1645,7 @@ function locSpawn({sp,hosts,near}){
  const R=Math.random,any=a=>a[R()*a.length|0],L=st.loc,LW=ART.locW,W=LW*(L==='tuin'?1:NSEC()),mx=x=>{const q=((x%(2*LW))+2*LW)%(2*LW);return q>LW?2*LW-q:q},dir=R()<.5;let z=zOf(sp),ax,ay,o=null,vart=null;
  if(sp.zo&&R()<sp.zo.p){z=sp.zo.z;vart=sp.zo.art}
  // soorten die ook als overvlieger komen (havik, sperwer)
- if(sp.zv&&!vart&&L!=='strand'&&R()<.35){const vx=sc.scrollLeft,vw=sc.clientWidth,span=vw+(160+R()*160)*U;addBird(sp,dir?vx-(70+R()*60)*U:vx+vw+(70+R()*60)*U,(110+R()*200)*U,dir,1,dir?span:-span,{perch:'lucht'});return}
+ if(sp.zv&&!vart&&L!=='strand'&&R()<.35){const vx=sc.scrollLeft,vw=sc.clientWidth,span=vw+(160+R()*160)*U;addBird(sp,dir?vx-(70+R()*60)*U:vx+vw+(70+R()*60)*U,skyY(),dir,1,dir?span:-span,{perch:'lucht'});return}
  if(L==='bos'){
   const B=ART.bos,hs=hosts.filter(h=>h.g&&h.g.pts&&active.filter(b=>b.hostId===h.id).length<(h.ty==='mierenhoop'?1:2));
   if(hs.length&&(!sp.at.includes('bos')||R()<.7)){const h=any(hs),free=h.g.pts.filter(p=>freeAt(p.x,p.y,30));
@@ -1666,7 +1673,7 @@ function locSpawn({sp,hosts,near}){
   {const hs=hosts.filter(h=>h.g&&h.g.pts&&active.filter(b=>b.hostId===h.id).length<(h.ty==='holleboom'?2:3));
    if(hs.length&&!vart&&R()<.75){const h=any(hs),free=h.g.pts.filter(p=>freeAt(p.x,p.y,26));
     if(free.length){const p=any(free),sw=['nestvlot','rietoever','eendenvoer'].includes(h.ty)&&(z==='w'||z==='g'||z==='b'),rt=h.ty==='rietoever'&&!sw;o={perch:rt?'riet':ITP[h.ty],host:h.ty,hostId:h.id,z:sw?'w':rt?'t':'g',sc:.95};addBird(sp,p.x,p.y,dir,0,0,o);return}}}
-  if(z==='s'){const vx=sc.scrollLeft,vw=sc.clientWidth,span=vw+(160+R()*160)*U;addBird(sp,dir?vx-(70+R()*60)*U:vx+vw+(70+R()*60)*U,(110+R()*200)*U,dir,1,dir?span:-span,{perch:'lucht'});return}
+  if(z==='s'){const vx=sc.scrollLeft,vw=sc.clientWidth,span=vw+(160+R()*160)*U;addBird(sp,dir?vx-(70+R()*60)*U:vx+vw+(70+R()*60)*U,skyY(),dir,1,dir?span:-span,{perch:'lucht'});return}
   if(z==='w'){let ok=false;for(let k=0;k<14&&!ok;k++){ax=20+R()*(W-40);if(!nb(Pk.wt,ax))continue;const t=at(Pk.wt,ax),b=at(Pk.wb,ax);ay=t+R()*(b-t);ok=inWater(ax,ay)}
    if(!ok)return;o={perch:'water',wx:ax,sc:.95,z:'w'};const x0=A(ax),y0=A(ay);if(!freeAt(x0,y0,24))return;addBird(sp,x0,y0,dir,0,0,o);
    if(sp.grp){const n=sp.grp[0]+(R()*(sp.grp[1]-sp.grp[0]+1)|0)-1;for(let i=1;i<=n;i++){const gx=ax+(i%2?1:-1)*gapW(sp,28,20)*Math.ceil(i/2),gy=ay+(R()-.5)*30;if(!inWater(gx,gy))continue;setTimeout(()=>{if(st.loc===L&&freeAt(A(gx),A(gy),22))addBird(sp,A(gx),A(gy),R()<.5,0,0,{...o,wx:gx})},200+R()*600)}}return}
@@ -1684,7 +1691,7 @@ function locSpawn({sp,hosts,near}){
     if(free.length){const p=any(free);o={perch:ITP[h.ty],host:h.ty,hostId:h.id,z:'g',sc:.95};addBird(sp,p.x,p.y,dir,0,0,o);return}}}
   if(sp.at.some(a=>IT[a])&&!sp.at.includes('duinen'))return;
   if(z==='s'){const vx=sc.scrollLeft,vw=sc.clientWidth,span=vw+(160+R()*160)*U;if(sp.path==='circle'){skyCircle(sp,dir);return}
-   addBird(sp,dir?vx-(70+R()*60)*U:vx+vw+(70+R()*60)*U,(110+R()*200)*U,dir,1,dir?span:-span,{perch:'lucht'});return}
+   addBird(sp,dir?vx-(70+R()*60)*U:vx+vw+(70+R()*60)*U,skyY(),dir,1,dir?span:-span,{perch:'lucht'});return}
   // tapuit en torenvalk zitten graag op iets hoogs: de paddenstoel in het duinbos
   if(Dn.zit&&['tapuit','torenvalk'].includes(sp.id)&&R()<.3){const zs=Dn.zit.filter(p=>p[0]<W-20);if(zs.length){const p=any(zs),x=A(p[0]),y=A(p[1]);if(freeAt(x,y,24))addBird(sp,x,y,dir,0,0,{perch:'boom',z:'t',sc:.95});return}}
   for(let k=0;k<8;k++){ax=40+R()*(W-80);ay=Dn.gras[0]+R()*(Dn.gras[1]-Dn.gras[0]);if(!(Dn.bl||[]).some(r=>ax>r[0]&&ax<r[2]&&ay>r[1]&&ay<r[3]))break}
@@ -1702,7 +1709,7 @@ function locSpawn({sp,hosts,near}){
   if(ex&&Wd.zit){const zs=Wd.zit.filter(p=>p[0]<W-20&&(sp.id==='ooievaar'?p[2]==='nest':['torenvalk','buizerd','steenuil'].includes(sp.id)&&p[2]!=='nest'));
    if(zs.length&&R()<(sp.id==='ooievaar'?.5:.25)){const p=any(zs);ax=p[0];ay=p[1];const x=A(ax),y=A(ay);if(!freeAt(x,y,24))return;addBird(sp,x,y,dir,0,0,{perch:'boom',z:'t',sc:.95});return}}
   if(z==='s'){const vx=sc.scrollLeft,vw=sc.clientWidth,span=vw+(160+R()*160)*U;if(sp.path==='circle'){skyCircle(sp,dir);return}
-   addBird(sp,dir?vx-(70+R()*60)*U:vx+vw+(70+R()*60)*U,(110+R()*200)*U,dir,1,dir?span:-span,{perch:'lucht'});return}
+   addBird(sp,dir?vx-(70+R()*60)*U:vx+vw+(70+R()*60)*U,skyY(),dir,1,dir?span:-span,{perch:'lucht'});return}
   if(z==='w'){ax=60+R()*(W-120);ay=ex?wT(ax)+6+R()*Math.max(0,wB(ax)-wT(ax)-12):sl(ax)+6;o={perch:'water',wx:ax,sc:.95,z:'w'};const x0=A(ax),y0=A(ay);if(!freeAt(x0,y0,24))return;addBird(sp,x0,y0,dir,0,0,o);
    if(sp.grp){const n=sp.grp[0]+(R()*(sp.grp[1]-sp.grp[0]+1)|0)-1;for(let i=1;i<=n;i++){const gx=ax+(i%2?1:-1)*gapW(sp,26,20)*Math.ceil(i/2);setTimeout(()=>{if(st.loc===L)addBird(sp,A(gx),A(ex?ay-wT(ax)+wT(gx):sl(gx)+6),R()<.5,0,0,{...o,wx:gx})},200+R()*600)}}return}
   if(sp.id==='steenuil')return;
@@ -1721,7 +1728,7 @@ function locSpawn({sp,hosts,near}){
  if(sp.at.some(a=>IT[a])&&!sp.at.includes('haven'))return; // grote stern en visdief alleen bij hun vlot
  if(sp.zw&&R()<.3){z='w';vart=sp.zw}
  if(sp.id==='eidereend')vart=R()<.5?'eidereend':'eidereend-vrouw';
- if(z==='s'){const vx=sc.scrollLeft,vw=sc.clientWidth,span=vw+(160+R()*160)*U;addBird(sp,dir?vx-(70+R()*60)*U:vx+vw+(70+R()*60)*U,(110+R()*200)*U,dir,1,dir?span:-span,{perch:'lucht'});return}
+ if(z==='s'){const vx=sc.scrollLeft,vw=sc.clientWidth,span=vw+(160+R()*160)*U;addBird(sp,dir?vx-(70+R()*60)*U:vx+vw+(70+R()*60)*U,skyY(),dir,1,dir?span:-span,{perch:'lucht'});return}
  if(z==='w'){let ok=false;for(let k=0;k<16&&!ok;k++){ax=Hv.water.x[0]+R()*(Hv.water.x[1]-Hv.water.x[0]);ay=Hv.water.y[0]+R()*(Hv.water.y[1]-Hv.water.y[0]);ok=!inB(ax,ay)&&fr(ax,ay,28)}
   if(!ok)return;o={perch:'water',wx:ax,sc:sz(ay),z:'w'};if(vart)o.art=vart;addBird(sp,A(ax),A(ay),dir,0,0,o);return}
  if(z==='p'){const pref=sp.id==='aalscholver'?['dukdalf']:['visdief','kokmeeuw'].includes(sp.id)?['meerpaal']:sp.id==='drieteenmeeuw'?['dukdalf','meerpaal']:['bolder','meerpaal'];
@@ -1806,7 +1813,7 @@ function seaGroup(sp){
 // Buizerd: een paar trage, scheve rondjes die langzaam met de wind meedrijven. Het rondje is plat (perspectief).
 function skyCircle(sp,dir){
  const R=Math.random,sc=document.querySelector('.scroller'),vx=sc?sc.scrollLeft:0,vw=sc?sc.clientWidth:390;
- const r=(55+R()*30)*U,L=2+(R()*1.5|0),drift=(dir?1:-1)*(120+R()*160)*U,x=vx+vw*(.3+R()*.4)-drift/2,y=(130+R()*90)*U,P=R()*6.28;
+ const r=(55+R()*30)*U,L=2+(R()*1.5|0),drift=(dir?1:-1)*(120+R()*160)*U,x=vx+vw*(.3+R()*.4)-drift/2,y=skyY(),P=R()*6.28;
  const path=k=>{const a=P+k*L*6.283;return[drift*k+r*(Math.sin(a)-Math.sin(P)),-30*U*k+r*.32*(Math.cos(P)-Math.cos(a))]};
  // Kijkrichting volgt de horizontale snelheid; de overgang (via smal) is de bocht.
  const face=k=>{const a=P+k*L*6.283,v=drift+r*L*6.283*Math.cos(a);const g=Math.max(-1,Math.min(1,v/(r*2.2))),m=Math.max(-1,Math.min(1,g/.2));return m*(.75+.25*Math.abs(g))*(dir?1:-1)};
@@ -1816,7 +1823,7 @@ function skyCircle(sp,dir){
 // in de thermiek en drijft mee. Lepelaar (weiland en strand): vliegt recht over met trage vleugelslagen. Spotten werkt als bij elke overvlieger.
 const OVER={ooievaar:['weiland','park'],lepelaar:['weiland','strand']};
 function overvlieg(sp,force){
- const R=Math.random,vx=sc.scrollLeft,vw=sc.clientWidth,dir=R()<.5,s=dir?1:-1,y0=(52+R()*34)*U;
+ const R=Math.random,vx=sc.scrollLeft,vw=sc.clientWidth,dir=R()<.5,s=dir?1:-1,y0=(52+R()*34)*U+OFFY;
  if(sp.id==='ooievaar'){
   const r=(46+R()*16)*U,L=1.5+R()*.5,drift=s*(90+R()*90)*U,cw=R()<.5?1:-1,P=R()*6.283,x=vx+vw*(.3+R()*.4)-drift/2,y=y0+r+8*U;
   const pos=k=>{const a=P+cw*k*L*6.283;return[drift*k+r*(Math.sin(a)-Math.sin(P)),-14*U*k+r*(Math.cos(P)-Math.cos(a))]};
@@ -1849,6 +1856,8 @@ function cueHTML(z){
  return`<i class="cue cw"><b></b><b></b></i>`;
 }
 function addBird(sp,x,y,dir,fly,dx,opt){
+ // grondvogels in park, weiland, bos en duinen niet achter de knoppenrij (onderste 178 px) laten zitten: daar kun je ze niet aantikken
+ if(!fly&&['park','weiland','bos','duinen'].includes(st.loc)&&sp.z!=='w'&&!(opt&&opt.z==='w'))y=Math.min(y,Math.max(455*U,SH-178+OFFY));
  if(!opt)opt={};
  // vrouwtje (variant zonder maanden, id eindigt op -vrouw): willekeurig de helft van de verschijningen
  if(!opt.art&&sp.zo&&!fly&&(opt.z||sp.z)!=='w')opt.art=sp.zo.art; // waterhoen op de oever of het gras: lopend, niet zwemmend
@@ -2014,12 +2023,12 @@ function applyView(now){
  // Aan de rand van de wereld laat de kijker anders lege lucht zien (de zoom reikt voorbij het einde van het land):
  // het midden van het beeld blijft binnen de wereld, de vogel staat dan iets uit het midden.
  {const hx=(g.o+g.r)/ZOOM,hy=g.r/ZOOM,lo=st.loc==='tuin'?-(ART.extL||0)/K*U+hx:hx;
-  lens.T.x=clamp(lens.T.x,lo,Math.max(lo,UL-hx));lens.T.y=clamp(lens.T.y,hy,Math.max(hy,sc.clientHeight-hy))}
+  lens.T.x=clamp(lens.T.x,lo,Math.max(lo,UL-hx));lens.T.y=clamp(lens.T.y,hy,Math.max(hy,H-hy))}
  lens.a=g.cx+sc.scrollLeft-lens.T.x*ZOOM+wx;lens.b=g.cy-lens.T.y*ZOOM+wy;
  // Na het inzoomen: CSS zoom in plaats van een vergroting met transform. Een transform vergroot het plaatje dat de
  // browser al had (wazig op de telefoon); zoom tekent alles opnieuw op de grote schaal, zo scherp als de kijker zelf.
  if(lens.zoomed)land.style.transform=`translate(${F(lens.a/ZOOM)}px,${F(lens.b/ZOOM)}px)`;
- else land.style.transform=`translate(${F(lens.a)}px,${F(lens.b)}px) scale(${ZOOM})`;
+ else land.style.transform=`translate(${F(lens.a)}px,${F(lens.b+OFFY)}px) scale(${ZOOM})`; // land staat OFFY boven het scherm uit (top); bij zoom zit die verschuiving al in b (top = 0)
 }
 // Vogels worden normaal 4× te groot getekend en met scale(1/4) teruggezet (scherp bij het inzoomen met transform). Met CSS zoom
 // is dat niet meer nodig en het kost veel: een filter over een laag van 4 × 3,2 = 12,8× (zwarte vlakken en haperen op de telefoon).
@@ -2031,8 +2040,8 @@ function birdRes(on){
   else if(s.dataset.w0){s.setAttribute('width',s.dataset.w0);s.setAttribute('height',s.dataset.h0);s.style.transform=s.dataset.t0;delete s.dataset.w0;delete s.dataset.h0;delete s.dataset.t0}}
 }
 function sharpZoom(on){
- if(on){if(!lens||lens.zoomed)return;land.style.transition='none';land.style.height=F(sc.clientHeight)+'px';land.style.zoom=ZOOM;lens.zoomed=1;birdRes(1);applyView(performance.now())}
- else if(land.style.zoom){const z=lens&&lens.zoomed;land.style.zoom='';land.style.height='';birdRes(0);if(lens)lens.zoomed=0;if(z)applyView(performance.now())}
+ if(on){if(!lens||lens.zoomed)return;land.style.transition='none';land.style.height=F(H)+'px';land.style.top='0px';land.style.zoom=ZOOM;lens.zoomed=1;birdRes(1);applyView(performance.now())}
+ else if(land.style.zoom){const z=lens&&lens.zoomed;land.style.zoom='';landBox();birdRes(0);if(lens)lens.zoomed=0;if(z)applyView(performance.now())}
 }
 let lensId=0;
 function raise(x,y,scope){
@@ -2044,7 +2053,7 @@ function raise(x,y,scope){
  setTimeout(()=>{if(lens){land.style.transition='none';sharpZoom(1)}},470);
 }
 // tapping a rustle raises the binoculars near it, not exactly on it: you still have to find it
-function aim(b){if(lens||b.gone)return;if(b.state==='caught'){toast(`${b.sp.n} ${st.loc==="tuin"?"zit nog in je tuin":"zit er nog"}`);return}const a=Math.random()*6.283,d=(45+Math.random()*45)*U;raise(bx(b,performance.now())+Math.cos(a)*d,by(b,performance.now())+Math.sin(a)*d*.5)}
+function aim(b){if(lens||b.gone)return;if(b.state==='caught'){toast(`${b.sp.n} ${st.loc==="tuin"?"zit nog in je tuin":"zit er nog"}`);return}const a=Math.random()*6.283,d=(b.fly?10+Math.random()*20:45+Math.random()*45)*U;raise(bx(b,performance.now())+Math.cos(a)*d,by(b,performance.now())+Math.sin(a)*d*.5)}
 function release(b){if(b&&!b.gone&&b.ctl){b.ctl=0;setOut(b,false);b.bs.style.filter='';b.next=performance.now()+1500}}
 // Tijdens het kijken: vliegers die buiten beide kijkers vallen zijn onzichtbaar. Anders zie je ze als donkere vlekken
 // door het donkere kader heen (en dat leest als een raar schaduwbeeld).
@@ -2059,7 +2068,7 @@ function cullFlyers(now){
 function lower(){
  if(!lens)return;
  try{lower0()}catch(e){console.error(e)}
- finally{lens=null;document.body.classList.remove('lensing');$('#lens').className='lens';$('#ids').innerHTML='';sc.classList.remove('lock');land.style.zoom='';land.style.height=''}
+ finally{lens=null;document.body.classList.remove('lensing');$('#lens').className='lens';$('#ids').innerHTML='';sc.classList.remove('lock');land.style.zoom='';landBox()}
 }
 // Vangnet: staat er een scherm-bedekkende laag aan zonder dat er iets open is, dan gaat die uit.
 let unstickT=0;
@@ -2673,7 +2682,7 @@ function zwerm(){
  for(let i=0;i<n;i++){const sp=i===oddAt?pw(odd):pw(gulls);
   setTimeout(()=>{if(st.loc!=='haven'||active.length>14)return;
    const dir=R()<.5,vx=sc.scrollLeft,vw=sc.clientWidth,k=R(),sz=y=>clamp(.45+(y-470)/230*.6,.45,1.08);
-   if(sp.id==='dwergmeeuw'||k<.3){const span=vw+(160+R()*160)*U;addBird(sp,dir?vx-(70+R()*60)*U:vx+vw+(70+R()*60)*U,(120+R()*180)*U,dir,1,dir?span:-span,{perch:'lucht',dur:9000+R()*5000});return}
+   if(sp.id==='dwergmeeuw'||k<.3){const span=vw+(160+R()*160)*U;addBird(sp,dir?vx-(70+R()*60)*U:vx+vw+(70+R()*60)*U,skyY(),dir,1,dir?span:-span,{perch:'lucht',dur:9000+R()*5000});return}
    if(k<.5){const p=A2(dak.filter(p=>freeAt(A(p[0]),A(p[1]),26)));if(p)addBird(sp,A(p[0]),A(p[1]+1),dir,0,0,{perch:'paal2',wx:p[0],sc:sz(p[1])*.95,z:'d'});return}
    // op de kade voor de afslag
    for(let t=0;t<10;t++){const ax=760+R()*400,ay=Hv.kadeZ.y[0]+R()*(Hv.kadeZ.y[1]-Hv.kadeZ.y[0]);
@@ -2744,7 +2753,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 document.body.insertAdjacentHTML('beforeend',`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${ART.zt.defs}</defs></svg>`);
 layout();render();
 window.__vt={chk,showWin,goals,tick,get st(){return st},setOut,raise,lower,trySpawn,travel,openMap,buyLoc,coast,objState,kegeljaar,LOCS,get coastT(){return coastT},get coastAs(){return coastAs},get coastW(){return coastW},seaGroup,locSpawn,render,get active(){return active},get lens(){return lens},set nextSpawn(v){nextSpawn=v},bx,by,lensTap,cands,nestTick,skyV,skyCircle,addBird,S,overvlieg,SP_,artOf,ART,AB,IT,SHOP,FOOD}; // debug hook for testing
-new ResizeObserver(()=>{const h=sc.clientHeight;if(Math.abs(h-H)>2){layout();lower();active.forEach(b=>b.el.remove());active=[];render()}else if(lens)drawMask()}).observe(sc);
+new ResizeObserver(()=>{const h=sc.clientHeight;if(Math.abs(h-SH)>2){layout();lower();active.forEach(b=>b.el.remove());active=[];render()}else if(lens)drawMask()}).observe(sc);
 // Uitleg: bij een nieuwe tuin. Oude saves die al spelen krijgen hem niet opgedrongen (wel via Instellingen).
 if(!st.tut&&Object.keys(st.seen||{}).length)st.tut=1;
 if(!st.tut)setTimeout(startTut,500);
