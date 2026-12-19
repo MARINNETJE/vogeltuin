@@ -242,7 +242,7 @@ body.lensing .flock{visibility:hidden}
 .eye{position:absolute;right:60px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:50;width:40px;height:40px;border-radius:50%;border:0;background:#fff;box-shadow:var(--edge);display:grid;place-items:center;padding:0;color:var(--ink)}
 .eye svg{width:20px;height:20px}
 .nav,.calm,.snd,.eye,.bb,.scope{transition:translate .38s cubic-bezier(.3,.8,.3,1),opacity .3s,transform .08s,box-shadow .08s}
-body.hudoff .nav{translate:0 calc(100% + 40px)}
+body.hudoff .nav{translate:0 calc(100% + 90px + env(safe-area-inset-bottom))} /* ook de schaduw en de veilige rand onderin helemaal buiten beeld */
 body.hudoff .calm{translate:calc(-100% - 20px) 0;opacity:0;pointer-events:none}
 body.hudoff .snd{translate:0 40px;opacity:0;pointer-events:none}
 body.hudoff .bb,body.hudoff .scope{translate:0 98px}
@@ -1221,6 +1221,7 @@ const gapW=(sp,a,b)=>Math.max(a+Math.random()*b,BW[sp.sh||'song']*U*sp.s*(LOCS[s
 
 /* ---------- state ---------- */
 const sc=$('#sc'),land=$('#land'),secsEl=$('#secs'),itemsEl=$('#items'),slotsEl=$('#slots'),birdsEl=$('#birds');
+const VERSIE=1; // ophogen bij elke publicatie; staat in Instellingen
 let st,H=600,SH=600,OFFY=0,U=1,OFF=[],UL=0,placing=null,active=[];
 const fresh=()=>({t:2,f:25,secs:1,loc:'tuin',locs:['tuin'],gear:{},items:[{id:1,ty:'meidoorn',sec:0,sl:1,age:6,full:1,loc:'tuin'}],seen:{},last:Date.now(),nid:2});
 function save(){if(window.__imp)return;st.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(st,(k,v)=>k==='g'?undefined:v))}catch(e){}}
@@ -2304,11 +2305,12 @@ function setHud(on){st.hud=on?1:0;document.body.classList.toggle('hudoff',!on);c
 setHud(st.hud!==0);$('#eye').onclick=()=>{setHud(st.hud===0);save()};
 // Bewaarcode: een app op het beginscherm van een iPhone heeft eigen opslag (los van Safari). Met een code neem je je tuin mee.
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-$('#set').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/></svg>';
+$('#set').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 2.6h3.4l.5 2.4c.6.2 1.2.5 1.7.9l2.3-.8 1.7 2.9-1.8 1.6c.1.6.1 1.2 0 1.8l1.8 1.6-1.7 2.9-2.3-.8c-.5.4-1.1.7-1.7.9l-.5 2.4h-3.4l-.5-2.4c-.6-.2-1.2-.5-1.7-.9l-2.3.8-1.7-2.9 1.8-1.6c-.1-.6-.1-1.2 0-1.8L4.1 8.6l1.7-2.9 2.3.8c.5-.4 1.1-.7 1.7-.9z"/><circle cx="12" cy="11.9" r="2.8"/></svg>';
 $('#set').onclick=()=>{save();
  const code='VT1:'+btoa(unescape(encodeURIComponent(JSON.stringify(st,(k,v)=>k==='g'?undefined:v)))),bt='border:0;border-radius:14px;padding:12px 16px;font:800 15px Nunito,sans-serif;color:#fff;background:#2f6b3a;box-shadow:0 4px 0 #1f4a28',ta='width:100%;box-sizing:border-box;height:84px;border-radius:12px;border:2px solid #d9e2db;padding:8px;font:12px monospace;color:#2c3a33;margin:8px 0';
  const sndTxt=()=>st.snd?'Geluid staat aan':'Geluid staat uit',admTxt=()=>st.adm?'Admin-modus staat aan (tik om uit te zetten)':'Admin-modus staat uit';
  openSheet('Instellingen','',`<div style="padding:4px 18px 22px;color:#2c3a33;font:600 14px/1.45 Nunito,sans-serif">
+ <p style="margin:0 0 10px;font-size:13px;color:#6b756f">Versie <b style="color:#2c3a33">${VERSIE}</b></p>
  <button id="setSnd" style="${bt};width:100%;text-align:left;margin-bottom:6px">${sndTxt()}</button>
  <button id="setAdm" style="${bt};width:100%;text-align:left;margin-bottom:6px;background:${st.adm?'#c0392b':'#6b6f76'};box-shadow:0 4px 0 ${st.adm?'#8e2a1f':'#4a4d52'}">${admTxt()}</button>
  <p style="margin:2px 0 0;font-size:12px;color:#6b756f">Testmodus met oneindig veel veertjes. Als je hem uitzet, krijg je je oude voortgang terug.</p>
