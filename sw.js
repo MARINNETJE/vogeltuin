@@ -4,8 +4,8 @@
    - Iconen, manifest en lettertypes: uit de cache, en op de achtergrond ververst.
    - Werkt in elk subpad (zoals /vogeltuin/ op GitHub Pages): alle paden zijn relatief aan deze file.
    Nieuwe versie van deze file = nieuwe CACHE-naam ophogen, dan ruimt hij de oude cache zelf op. */
-const CACHE = 'vogeltuin-v1';
-const VOORAF = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const CACHE = 'vogeltuin-v2';   // v2: nieuw app-pictogram (19-12)
+const VOORAF = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon-32.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(VOORAF.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
