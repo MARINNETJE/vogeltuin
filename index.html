@@ -6,6 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vogeltuin"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>if(navigator.standalone||matchMedia("(display-mode:standalone)").matches)document.documentElement.classList.add("sa")</script>
 <meta name="theme-color" content="#b9d9e6">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
@@ -53,6 +54,8 @@ button.rb:active,.tb:active>span:first-child,.buy:active,.x:active,.pb:active{tr
 .world{position:fixed;inset:0;overflow:hidden}
 /* Safari kleurt de balken boven en onder (achter de werkbalk) naar een vast element dat de rand raakt: boven lucht, onder grond */
 .edge{position:fixed;left:0;right:0;pointer-events:none;z-index:5}#edgeT{top:0;height:max(8px,env(safe-area-inset-top));background:#b9d9e6}#edgeB{bottom:0;height:8px;background:#98c06a}
+/* als app op het beginscherm is er geen Safari-balk om te kleuren: de randstrook onderin zou dan een afwijkend groen streepje over de scène zijn */
+html.sa #edgeB{display:none}
 .scroller{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior:none} /* geen terugveren voorbij de randen: daar is geen achtergrond */
 #land{overflow-x:clip}
 #skyL{position:absolute;top:0;left:0;height:100%}
